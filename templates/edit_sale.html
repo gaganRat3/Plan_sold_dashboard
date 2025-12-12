@@ -1,0 +1,53 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Sale</title>
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'dashboard/css/custom_dashboard.css' %}">
+</head>
+<body style="background: #f4f6fb;">
+  <div style="max-width: 500px; margin: 48px auto; background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.07); padding: 40px 36px;">
+    <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 24px;">Edit Sale Record</h2>
+    <form method="post">
+      {% csrf_token %}
+      <div style="margin-bottom: 16px;">
+        <label>Date *</label>
+        <input name="date" type="date" value="{{ sale.date|date:'Y-m-d' }}" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 4px;">
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label>Staff Name *</label>
+        <input name="staff_name" type="text" value="{{ sale.staff_name }}" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 4px;">
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label>Website Name *</label>
+        <input name="website_name" type="text" value="{{ sale.product }}" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 4px;">
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label>Plan *</label>
+        <select name="plan" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 4px;">
+          <option value="Gold" {% if sale.plan == 'Gold' %}selected{% endif %}>Gold</option>
+          <option value="Silver" {% if sale.plan == 'Silver' %}selected{% endif %}>Silver</option>
+          <option value="Diamond" {% if sale.plan == 'Diamond' %}selected{% endif %}>Diamond</option>
+        </select>
+      </div>
+      <div style="margin-bottom: 16px;">
+        <!-- Discount removed -->
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label>Plan Status (Optional)</label>
+        <select name="plan_status" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 4px;">
+          <option value="PVC" {% if sale.plan_status == 'PVC' %}selected{% endif %}>PVC</option>
+          <option value="RVC" {% if sale.plan_status == 'RVC' %}selected{% endif %}>RVC</option>
+        </select>
+      </div>
+      <button type="submit" style="margin-top: 12px; width: 100%; background: linear-gradient(90deg, #7f9cf5 0%, #a78bfa 100%); color: #fff; font-weight: 600; font-size: 1.1rem; border: none; border-radius: 8px; padding: 14px 0; cursor: pointer;">Update Sale</button>
+    </form>
+    <div style="margin-top: 18px; text-align: right;">
+      <a href="{% url 'dashboard_history' %}" style="color: #6366f1; text-decoration: none;">Back to History</a>
+    </div>
+  </div>
+</body>
+</html>

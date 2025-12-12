@@ -1,0 +1,26 @@
+.dashboard-container {
+  max-width: 1000px;
+  margin: 20px auto;
+  background: #ffffff;
+  padding: 20px 24px;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+}
+
+.dashboard-container h1 {
+  margin: 0 0 12px 0;
+  font-size: 1.6rem;
+  color: #222;
+}
+
+.chart {
+  width: 100%;
+  height: 420px;
+}
+
+/* Mobile tweaks for simple admin dashboard */
+@media (max-width: 680px) {
+  .dashboard-container { margin: 12px; padding: 14px 16px; }
+  .dashboard-container h1 { font-size: 1.25rem; }
+  .chart { height: 320px; }
+}

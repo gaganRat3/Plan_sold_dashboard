@@ -1,0 +1,360 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales Dashboard - History</title>
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'dashboard/css/custom_dashboard.css' %}">
+  <style>
+    /* Lightweight dashboard grid styles (keeps friendly spacing and responsive) */
+    body { background: #f4f6fb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
+    .header { max-width: 1200px; margin: 24px auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .header h1 { margin: 0; font-size: 1.6rem; }
+    .container { max-width: 1200px; margin: 0 auto 36px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 22px; }
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 6px 20px rgba(12,15,30,0.06); padding: 18px; min-height: 120px; overflow: visible !important; position: relative; }
+    .card .card-title { font-weight:700; color:#111827; margin-bottom: 10px; font-size: 0.95rem; }
+    .stats-row { display:flex; gap:12px; align-items:center; }
+    .stat { flex:1; background:#f8fafc; border-radius:8px; padding:10px 12px; text-align:center; }
+    .stat .value { font-size:1.2rem; font-weight:700; color:#111827; }
+    .cards-wide { grid-column: span 2; }
+    @media (max-width: 980px) { .grid { grid-template-columns: repeat(2,1fr); } .cards-wide { grid-column: span 2; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .cards-wide { grid-column: span 1; } .header { padding: 0 12px; } .container { padding: 0 12px; } }
+    .chart-canvas { width:100%; height:220px; }
+    .filter-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.04); padding: 18px; margin-bottom: 18px; }
+    .history-table-container { background: #fff; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.04); overflow-x:auto; }
+    table.history-table { width:100%; border-collapse: collapse; }
+    table.history-table th, table.history-table td { padding: 12px 14px; border-bottom: 1px solid #f3f4f6; text-align:left; }
+    table.history-table th { background: #f8f9ff; font-weight:700; }
+
+    /* FIX: Prevent Plotly charts from being cut on the right side */
+    #charts-grid-container {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 24px;
+      box-sizing: border-box;
+      padding-right: 24px;
+    }
+
+    .card > div {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: visible !important;
+      box-sizing: border-box;
+      padding-right: 0 !important;
+    }
+    .plot-container {
+      min-width: 450px !important;
+    }
+    main {
+      min-width: 0;
+    }
+
+    .dashboard-scale {
+      transform: scale(0.75);
+      transform-origin: top left;
+      width: 133.33%; /* 100 / 0.75 */
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-scale">
+  <div class="header">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <a href="{% url 'homepage' %}" style="text-decoration:none; color:#374151; font-weight:600;">&larr; Back</a>
+    </div>
+    <div style="display:flex; gap:12px; align-items:center;">
+    <a class="clear-btn" href="{% url 'dashboard_history' %}" style="background:#e5e7eb; padding:8px 14px; border-radius:8px; text-decoration:none; color:#111827;">Clear Filters</a>
+      <button onclick="document.getElementById('filters').scrollIntoView({behavior:'smooth'})" class="clear-btn" style="background:linear-gradient(90deg,#7f9cf5,#a78bfa); color:#fff; padding:8px 14px; border:none; border-radius:8px;">Filters</button>
+      <button onclick="window.location.href='{% url 'dashboard_history_export_csv' %}' + window.location.search" class="clear-btn" style="background:#fff; border:1px solid #e5e7eb; color:#111827; padding:8px 12px; border-radius:8px;">Export CSV</button>
+      <button onclick="window.location.href='{% url 'dashboard_history_export_xlsx' %}' + window.location.search" class="clear-btn" style="background:#fff; border:1px solid #e5e7eb; color:#111827; padding:8px 12px; border-radius:8px;">Export Excel</button>
+    <a href="{% url 'dashboard_history_import' %}" class="clear-btn" style="background:#fff; border:1px solid #e5e7eb; color:#111827; padding:8px 12px; border-radius:8px; text-decoration:none;">Import</a>
+    </div>
+  </div>
+
+  <div class="layout-grid" style="display:grid; grid-template-columns: 200px 1fr; gap:18px; width:calc(100% - 36px); max-width:none; margin:18px;">
+    <!-- Sidebar -->
+    <nav style="background:#fff; border-radius:12px; padding:16px; box-shadow:0 6px 20px rgba(12,15,30,0.06); height:fit-content;">
+      <div style="font-weight:800; color:#4f46e5; font-size:1rem; margin-bottom:12px;">Sales Admin</div>
+      <ul style="list-style:none; padding:0; margin:0; color:#374151;">
+        <li style="padding:8px 6px; border-radius:8px; margin-bottom:6px;"><a href="{% url 'homepage' %}" style="text-decoration:none; color:inherit; display:block;">Dashboard</a></li>
+        <li style="padding:8px 6px; border-radius:8px; margin-bottom:6px;"><a href="#filters" style="text-decoration:none; color:inherit; display:block;">Filters</a></li>
+        <li style="padding:8px 6px; border-radius:8px; margin-bottom:6px;"><a href="#" style="text-decoration:none; color:inherit; display:block;">Contacts</a></li>
+        <li style="padding:8px 6px; border-radius:8px; margin-bottom:6px;"><a href="#" style="text-decoration:none; color:inherit; display:block;">Campaigns</a></li>
+        <li style="padding:8px 6px; border-radius:8px; margin-bottom:6px;"><a href="#" style="text-decoration:none; color:inherit; display:block;">Settings</a></li>
+      </ul>
+    </nav>
+
+    <!-- Main content (keeps original sections: quick stats, plan distribution, filters, table) -->
+    <main>
+      <div class="history-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="margin:0;">Admin Panel - Sales History</h2>
+        <div style="display:flex; gap:12px; align-items:center;">
+            <div style="color:#6b7280;">Total Records: <strong>{{ total_records }}</strong></div>
+          </div>
+      </div>
+
+      <div style="display:flex; gap:18px; margin-bottom:18px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:260px; background:#fff; border-radius:12px; padding:18px; box-shadow:0 6px 20px rgba(12,15,30,0.04);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <div style="font-weight:700; color:#374151;">Quick Stats</div>
+            <div>
+              <!-- smaller button + left margin to create comfortable spacing from the card content -->
+              <button id="toggle-staff-month-btn" class="clear-btn" style="background:#6366f1;color:#fff;min-width:140px;margin-left:12px;display:inline-flex;align-items:center;gap:8px;border:none;padding:8px 12px;border-radius:8px;">
+                <span id="toggle-btn-label">Show Chart</span>
+                <span id="toggle-btn-spinner" style="display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,0.6);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite;"></span>
+              </button>
+            </div>
+          </div>
+          <div class="quick-stats" style="display:flex; justify-content:space-between; gap:12px; margin-top:12px;">
+            <div style="flex:1; background:#f8fafc; border-radius:8px; padding:12px; text-align:center;">Total Sales<br><div style="font-size:1.2rem; font-weight:700; color:#6366f1;">{{ total_sales_stat }}</div></div>
+            <div style="flex:1; background:#f8fafc; border-radius:8px; padding:12px; text-align:center;">This Month<br><div style="font-size:1.1rem; font-weight:700, color:#10b981;">{{ this_month_sales_stat }}</div></div>
+          </div>
+        </div>
+
+        <div class="plans-card" style="width:340px; background:#f8f9ff; border-radius:12px; padding:16px; box-shadow:0 4px 12px rgba(0,0,0,0.03);">
+          <div style="font-weight:700; margin-bottom:8px;">Plans Distribution</div>
+          <div style="margin-bottom:8px;">Gold <span style="float:right; font-weight:600;">{{ plan_counts.Gold }}</span></div>
+          <div style="background:#f3f4f6; border-radius:6px; height:8px; margin-bottom:10px;"><div class="bouncy-bar" style="--target-width: {{ plan_percentage.Gold }}; background:#fbbf24; height:100%; border-radius:6px;"></div></div>
+          <div style="margin-bottom:8px;">Silver <span style="float:right; font-weight:600;">{{ plan_counts.Silver }}</span></div>
+          <div style="background:#f3f4f6; border-radius:6px; height:8px; margin-bottom:10px;"><div class="bouncy-bar" style="--target-width: {{ plan_percentage.Silver }}; background:#a3a3a3; height:100%; border-radius:6px;"></div></div>
+          <div style="margin-bottom:8px;">Diamond <span style="float:right; font-weight:600;">{{ plan_counts.Diamond }}</span></div>
+          <div style="background:#f3f4f6; border-radius:6px; height:8px;"><div class="bouncy-bar" style="--target-width: {{ plan_percentage.Diamond }}; background:#a78bfa; height:100%; border-radius:6px;"></div></div>
+        </div>
+      </div>
+
+      <!-- Charts grid: Staff vs Month (top-left), Plan Popularity, Sales by Product, Top Staff (hidden until Show Chart clicked) -->
+      <div id="charts-grid-container" style="display:none; grid-template-columns: repeat(2, 1fr); gap:24px; margin-bottom:24px;">
+        <div class="card" style="padding:16px; min-height:500px;">
+          <div class="card-title">Staff vs Month</div>
+          <div id="staff-month-grid-chart" class="plot-container" style="width:100%; height:450px; display:block;"></div>
+        </div>
+
+        <div class="card" style="padding:16px; min-height:500px;">
+          <div class="card-title">Plan Popularity Over Time</div>
+          <div id="plan-popularity-chart" class="plot-container" style="width:100%; height:450px; display:block;"></div>
+        </div>
+
+        <div class="card" style="padding:16px; min-height:500px;">
+          <div class="card-title">Sales By Product</div>
+          <div id="product-pie-chart" class="plot-container" style="width:100%; height:450px; display:block;"></div>
+        </div>
+
+        <div class="card" style="padding:16px; min-height:500px;">
+          <div class="card-title">Top Performing Staff</div>
+          <div id="top-staff-chart" class="plot-container" style="width:100%; height:450px; display:block;"></div>
+        </div>
+      </div>
+
+    <!-- Filters (kept from previous page) -->
+    <div id="filters" class="filter-card">
+      <form class="filters-form" method="get" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+        <div style="flex:1; min-width:160px;">
+          <label>Staff Name</label>
+          <input type="text" name="staff_name" placeholder="Filter by staff name" value="{{ filter_staff_name|default:'' }}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e5e7eb;">
+        </div>
+        <div style="flex:1; min-width:140px;">
+          <label>Plan</label>
+          <select name="plan" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e5e7eb;">
+            <option value="">All plans</option>
+            <option value="Gold" {% if filter_plan == "Gold" %}selected{% endif %}>Gold</option>
+            <option value="Silver" {% if filter_plan == "Silver" %}selected{% endif %}>Silver</option>
+            <option value="Diamond" {% if filter_plan == "Diamond" %}selected{% endif %}>Diamond</option>
+          </select>
+        </div>
+        <div style="min-width:140px;">
+          <label>Date From</label>
+          <input type="date" name="date_from" value="{{ filter_date_from|default:'' }}" style="padding:8px; border-radius:6px; border:1px solid #e5e7eb;">
+        </div>
+        <div style="min-width:140px;">
+          <label>Date To</label>
+          <input type="date" name="date_to" value="{{ filter_date_to|default:'' }}" style="padding:8px; border-radius:6px; border:1px solid #e5e7eb;">
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" style="background:linear-gradient(90deg,#7f9cf5,#a78bfa); color:#fff; border:none; padding:8px 12px; border-radius:8px;">Search</button>
+          <a href="{% url 'dashboard_history' %}" style="background:#f3f4f6; padding:8px 12px; border-radius:8px; text-decoration:none; color:#111827;">Clear</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Table of sales (kept intact) -->
+    <div class="history-table-container" style="margin-top:18px; padding:12px;">
+      <!-- Chart container (hidden until user toggles) -->
+      <div id="staff-month-chart-container" style="max-width:100%; margin: 18px 0; display:none;">
+        <div id="staff-month-chart" style="width:100%; height:420px;"></div>
+        <div id="staff-month-no-data" style="display:none;text-align:center;color:#6b7280;padding:18px 0;font-size:1.05rem;">No staff/month data to display</div>
+      </div>
+
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Staff Name</th>
+            <th>Website</th>
+            <th>Plan</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if sales and sales|length > 0 %}
+            {% for sale in sales %}
+              <tr>
+                <td>{{ sale.date|date:'d-m-Y' }}</td>
+                <td>{{ sale.staff_name }}</td>
+                <td>{{ sale.product }}</td>
+                <td>{{ sale.plan }}</td>
+                <td>{% if sale.price %}{{ sale.price }}{% else %}N/A{% endif %}</td>
+                <td>{{ sale.plan_status }}</td>
+                <td>
+                  <a href="{% url 'edit_sale' sale.id %}" style="color: #6366f1; font-weight:600; margin-right:10px; text-decoration:none;">Edit</a>
+                  <form method="post" action="{% url 'delete_sale' sale.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" style="background:none; border:none; color:#ef4444; font-weight:600; cursor:pointer;">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="8" style="text-align:center; color:#6b7280; padding:18px 0;">No sales records found</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+      <!-- Pagination controls -->
+      {% if page_obj and paginator %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 8px;">
+        <div>
+          <button class="clear-btn" style="padding:8px 12px;" {% if not page_obj.has_previous %}disabled{% endif %} onclick="goToPage({{ page_obj.previous_page_number }})">&larr; Prev</button>
+          <button class="clear-btn" style="padding:8px 12px; margin-left:8px;" {% if not page_obj.has_next %}disabled{% endif %} onclick="goToPage({{ page_obj.next_page_number }})">Next &rarr;</button>
+        </div>
+        <div style="color:#6b7280;">Page {{ page_obj.number }} of {{ paginator.num_pages }} &nbsp; — &nbsp; Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }}</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Plotly script (use server-provided JSON; fallback to AJAX) -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script>
+    function goToPage(n){
+      const params = new URLSearchParams(window.location.search);
+      params.set('page', n);
+      window.location.search = params.toString();
+    }
+    (function(){
+      const btn = document.getElementById('toggle-staff-month-btn');
+      const chartsGrid = document.getElementById('charts-grid-container');
+      const revenueChart = document.getElementById('staff-month-grid-chart');
+      const planPopularityChart = document.getElementById('plan-popularity-chart');
+      const productPieChart = document.getElementById('product-pie-chart');
+      const topStaffChart = document.getElementById('top-staff-chart');
+      let rendered = false;
+
+      // Get Plotly JSON data from Django template context
+      let plotlyStaff, plotlyPlan, plotlyProduct, plotlyTopStaff;
+      try { plotlyStaff = {{ plot_json_staff|default:'null'|safe }}; } catch(e) { console.error('Error parsing plot_json_staff:', e); plotlyStaff = null; }
+      try { plotlyPlan = {{ plot_json_plan|default:'null'|safe }}; } catch(e) { console.error('Error parsing plot_json_plan:', e); plotlyPlan = null; }
+      try { plotlyProduct = {{ plot_json_product|default:'null'|safe }}; } catch(e) { console.error('Error parsing plot_json_product:', e); plotlyProduct = null; }
+      try { plotlyTopStaff = {{ plot_json_top_staff|default:'null'|safe }}; } catch(e) { console.error('Error parsing plot_json_top_staff:', e); plotlyTopStaff = null; }
+
+      function renderAllCharts(){
+        console.log('[DEBUG] renderAllCharts called');
+        console.log('[DEBUG] plotlyStaff:', plotlyStaff);
+        console.log('[DEBUG] plotlyPlan:', plotlyPlan);
+        console.log('[DEBUG] plotlyProduct:', plotlyProduct);
+        console.log('[DEBUG] plotlyTopStaff:', plotlyTopStaff);
+
+        // Render Staff vs Month
+        if (plotlyStaff) {
+          try {
+            let fig = typeof plotlyStaff === 'string' ? JSON.parse(plotlyStaff) : plotlyStaff;
+            Plotly.newPlot('staff-month-grid-chart', fig.data, fig.layout, {responsive:true});
+            console.log('[DEBUG] Staff chart rendered');
+          } catch(e) {
+            console.error('[DEBUG] Error rendering staff chart:', e);
+          }
+        }
+
+        // Render Plan Popularity
+        if (plotlyPlan) {
+          try {
+            let fig = typeof plotlyPlan === 'string' ? JSON.parse(plotlyPlan) : plotlyPlan;
+            Plotly.newPlot('plan-popularity-chart', fig.data, fig.layout, {responsive:true});
+            console.log('[DEBUG] Plan chart rendered');
+          } catch(e) {
+            console.error('[DEBUG] Error rendering plan chart:', e);
+          }
+        }
+
+        // Render Product Pie
+        if (plotlyProduct) {
+          try {
+            let fig = typeof plotlyProduct === 'string' ? JSON.parse(plotlyProduct) : plotlyProduct;
+            Plotly.newPlot('product-pie-chart', fig.data, fig.layout, {responsive:true});
+            console.log('[DEBUG] Product chart rendered');
+          } catch(e) {
+            console.error('[DEBUG] Error rendering product chart:', e);
+          }
+        }
+
+        // Render Top Staff
+        if (plotlyTopStaff) {
+          try {
+            let fig = typeof plotlyTopStaff === 'string' ? JSON.parse(plotlyTopStaff) : plotlyTopStaff;
+            Plotly.newPlot('top-staff-chart', fig.data, fig.layout, {responsive:true});
+            console.log('[DEBUG] Top staff chart rendered');
+          } catch(e) {
+            console.error('[DEBUG] Error rendering top staff chart:', e);
+          }
+        }
+      }
+
+      btn.addEventListener('click', function(){
+        const spinner = document.getElementById('toggle-btn-spinner');
+        const label = document.getElementById('toggle-btn-label');
+        
+        if (chartsGrid.style.display === 'none' || chartsGrid.style.display === '') {
+          // show charts grid
+          spinner.style.display = 'inline-block';
+          label.textContent = 'Loading charts...';
+          
+          renderAllCharts();
+          
+          chartsGrid.style.display = 'grid';
+          revenueChart.style.display = 'block';
+          planPopularityChart.style.display = 'block';
+          productPieChart.style.display = 'block';
+          topStaffChart.style.display = 'block';
+
+            // Ensure Plotly charts resize after showing
+            setTimeout(function() {
+              if (window.Plotly) {
+                Plotly.Plots.resize(revenueChart);
+                Plotly.Plots.resize(planPopularityChart);
+                Plotly.Plots.resize(productPieChart);
+                Plotly.Plots.resize(topStaffChart);
+              }
+            }, 50);
+          
+          spinner.style.display = 'none';
+          label.textContent = 'Hide Charts';
+          chartsGrid.scrollIntoView({behavior:'smooth'});
+        } else {
+          // hide everything
+          chartsGrid.style.display = 'none';
+          revenueChart.style.display = 'none';
+          planPopularityChart.style.display = 'none';
+          productPieChart.style.display = 'none';
+          topStaffChart.style.display = 'none';
+          label.textContent = 'Show Chart';
+        }
+      });
+    })();
+  </script>
+  </div>
+</body>
+</html>

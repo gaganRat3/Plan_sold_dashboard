@@ -1,0 +1,67 @@
+{% extends "admin/base_site.html" %}
+
+{% load static %}
+
+{% block title %}Dashboard | {{ block.super }}{% endblock %}
+
+{% block extrahead %}
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+  {{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container" style="display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px;">
+  <div>
+    <h2>Staff vs Month</h2>
+    <div id="chart-staff" class="chart"></div>
+  </div>
+  <div>
+    <h2>Plan Popularity Over Time</h2>
+    <div id="chart-plan" class="chart"></div>
+  </div>
+  <div>
+    <h2>Sales By Product</h2>
+    <div id="chart-product" class="chart"></div>
+  </div>
+  <div>
+    <h2>Top Performing Staff</h2>
+    <div id="chart-top-staff" class="chart"></div>
+  </div>
+</div>
+
+<!-- Plotly -->
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+  // Helper to update a chart
+  function updateChart(chartId, fig) {
+    try {
+      Plotly.react(chartId, fig.data, fig.layout, {responsive: true});
+    } catch (e) {
+      console.error('Plotly render error', e);
+    }
+  }
+
+  // Initial render with Django context data
+  updateChart('chart-staff', {{ plot_json_staff|safe }});
+  updateChart('chart-plan', {{ plot_json_plan|safe }});
+  updateChart('chart-product', {{ plot_json_product|safe }});
+  updateChart('chart-top-staff', {{ plot_json_top_staff|safe }});
+
+  // Example: Live update every 10 seconds (replace fetch URLs with your endpoints)
+  setInterval(function() {
+    // Example AJAX fetch for each chart (replace URLs and logic as needed)
+    fetch('/dashboard/live_chart/staff/')
+      .then(r => r.json())
+      .then(fig => updateChart('chart-staff', fig));
+    fetch('/dashboard/live_chart/plan/')
+      .then(r => r.json())
+      .then(fig => updateChart('chart-plan', fig));
+    fetch('/dashboard/live_chart/product/')
+      .then(r => r.json())
+      .then(fig => updateChart('chart-product', fig));
+    fetch('/dashboard/live_chart/top_staff/')
+      .then(r => r.json())
+      .then(fig => updateChart('chart-top-staff', fig));
+  }, 10000);
+</script>
+{% endblock %}

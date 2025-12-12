@@ -1,0 +1,193 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import Sales - Upload</title>
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+  <style>
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: linear-gradient(120deg, #f8fafc 0%, #fce7f3 100%);
+      min-height: 100vh;
+    }
+    .panel {
+      max-width: 600px;
+      margin: 48px auto;
+      background: #fff;
+      padding: 36px 32px;
+      border-radius: 18px;
+      box-shadow: 0 8px 32px rgba(236, 72, 153, 0.10);
+      text-align: center;
+    }
+    h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #ec4899;
+      margin-bottom: 18px;
+      letter-spacing: 1px;
+    }
+    .hint {
+      color: #8b5cf6;
+      background: #f3f4f6;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 18px;
+      font-size: 1.08rem;
+      border: 1px solid #fbcfe8;
+      box-shadow: 0 2px 8px rgba(236,72,153,0.08);
+    }
+    .errors {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #b91c1c;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 1rem;
+      text-align: left;
+    }
+    .success {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #059669;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 1rem;
+      text-align: left;
+    }
+    form {
+      margin-bottom: 18px;
+    }
+    input[type="file"] {
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #fbcfe8;
+      background: #fdf2f8;
+      color: #db2777;
+      font-size: 1rem;
+      margin-right: 12px;
+    }
+    button[type="submit"] {
+      background: linear-gradient(90deg, #f472b6 0%, #a7f3d0 100%);
+      color: #fff;
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1.08rem;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(236,72,153,0.08);
+      transition: background 0.2s;
+    }
+    button[type="submit"]:hover {
+      background: linear-gradient(90deg, #a7f3d0 0%, #f472b6 100%);
+      color: #fff;
+    }
+    a {
+      color: #8b5cf6;
+      text-decoration: none;
+      font-weight: 600;
+      margin-left: 18px;
+      transition: color 0.2s;
+    }
+    a:hover {
+      color: #ec4899;
+      text-decoration: underline;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      background: #fdf2f8;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(236,72,153,0.04);
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #fbcfe8;
+      text-align: left;
+      font-size: 1rem;
+      color: #db2777;
+    }
+    th {
+      background: #fbcfe8;
+      font-weight: 700;
+      color: #8b5cf6;
+    }
+    pre {
+      background: #fdf2f8;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #db2777;
+      margin-top: 8px;
+      text-align: left;
+      border: 1px solid #fbcfe8;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #fbcfe8;
+      margin: 24px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Import sales data (CSV or XLSX)</h2>
+    <p class="hint">Upload a CSV or Excel file with columns: <strong>date, product, staff_name, plan, price, plan_status</strong>. Date format: <code>YYYY-MM-DD</code> or <code>DD-MM-YYYY</code>.</p>
+
+    {% if messages %}
+      {% for m in messages %}
+        <div class="{{ m.tags }}">{{ m }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% if errors %}
+      <div class="errors">
+        <strong>Errors detected:</strong>
+        <ul>
+          {% for e in errors %}
+            <li>{{ e }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div style="display:flex;gap:12px;align-items:center;">
+        <input type="file" name="file" accept=".csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required>
+        <button type="submit" style="background:#4f46e5;color:#fff;padding:10px 14px;border:none;border-radius:8px;">Upload</button>
+        <a href="{% url 'dashboard_history' %}" style="margin-left:auto;color:#374151;text-decoration:none;">Back to History</a>
+      </div>
+    </form>
+
+    {% if sample_rows %}
+      <h4 style="margin-top:18px">Sample parsed rows (first 5)</h4>
+      <table style="width:100%;border-collapse:collapse;margin-top:8px">
+        <thead><tr><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Date</th><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Product</th><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Staff</th><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Plan</th><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Price</th></tr></thead>
+        <tbody>
+          {% for r in sample_rows %}
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #fafafa">{{ r.date }}</td>
+              <td style="padding:8px;border-bottom:1px solid #fafafa">{{ r.product }}</td>
+              <td style="padding:8px;border-bottom:1px solid #fafafa">{{ r.staff_name }}</td>
+              <td style="padding:8px;border-bottom:1px solid #fafafa">{{ r.plan }}</td>
+              <td style="padding:8px;border-bottom:1px solid #fafafa">{{ r.price }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    <hr style="margin-top:18px">
+    <h4>Example CSV header</h4>
+    <pre>date,product,staff_name,plan,price,plan_status
+2025-11-01,example.com,Alice,Gold,1200,active</pre>
+  </div>
+</body>
+</html>

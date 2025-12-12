@@ -1,0 +1,94 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom Sales Dashboard</title>
+  <link rel="stylesheet" href="{% static 'dashboard/css/custom_dashboard.css' %}">
+  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+</head>
+<body>
+  <header class="cd-header">
+    <div class="cd-container">
+      <h1>Custom Sales Dashboard</h1>
+      <p class="muted">A lightweight, public dashboard with Plotly visualizations.</p>
+    </div>
+  </header>
+
+  <main class="cd-container cd-main">
+    <section class="cd-cards">
+      <div class="card">
+        <div class="card-title">Total Sales</div>
+        <div class="card-value">${{ total_sales|floatformat:2 }}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Last Month Sales</div>
+        <div class="card-value">${{ last_month_sales|floatformat:2 }}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Months</div>
+        <div class="card-value">{{ months|length }}</div>
+      </div>
+    </section>
+
+
+    <section class="cd-charts-grid" style="display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px;">
+      <div>
+        <div class="card-title">Staff vs Month</div>
+        <div id="chart-staff" style="height:350px;"></div>
+      </div>
+      <div>
+        <div class="card-title">Plan Popularity Over Time</div>
+        <div id="chart-plan" style="height:350px;"></div>
+      </div>
+      <div>
+        <div class="card-title">Sales By Product</div>
+        <div id="chart-product" style="height:350px;"></div>
+      </div>
+      <div>
+        <div class="card-title">Top Performing Staff</div>
+        <div id="chart-top-staff" style="height:350px;"></div>
+      </div>
+    </section>
+
+    <section class="cd-table">
+      <h2>Monthly Totals</h2>
+      <table>
+        <thead><tr><th>Month</th><th>Sales</th></tr></thead>
+        <tbody>
+        {% for m, v in pairs %}
+          <tr><td>{{ m }}</td><td>${{ v|floatformat:2 }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+<script>
+  // Render all four charts using the correct context variables
+  function renderPlotlyChart(chartId, figJson) {
+    console.log(`[DEBUG-Client] Rendering chart ${chartId}`, figJson);
+    if (!figJson) {
+      console.log(`[DEBUG-Client] No data for ${chartId}`);
+      return;
+    }
+    try {
+      let fig = typeof figJson === 'string' ? JSON.parse(figJson) : figJson;
+      console.log(`[DEBUG-Client] Parsed figure for ${chartId}:`, fig);
+      Plotly.newPlot(chartId, fig.data, fig.layout, {responsive: true});
+      console.log(`[DEBUG-Client] Successfully rendered ${chartId}`);
+    } catch(e) {
+      console.error(`[DEBUG-Client] Error rendering ${chartId}:`, e);
+    }
+  }
+  
+  console.log('[DEBUG-Client] Starting chart rendering');
+  renderPlotlyChart('chart-staff', {{ plot_json_staff|safe }});
+  renderPlotlyChart('chart-plan', {{ plot_json_plan|safe }});
+  renderPlotlyChart('chart-product', {{ plot_json_product|safe }});
+  renderPlotlyChart('chart-top-staff', {{ plot_json_top_staff|safe }});
+  console.log('[DEBUG-Client] Chart rendering complete');
+</script>
+</body>
+</html>

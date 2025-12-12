@@ -1,0 +1,9 @@
+{
+  "files.associations": {
+    "**/templates/**/*.html": "django-html",
+    "**/templates/**": "django-html"
+  },
+  "python.analysis.extraPaths": ["./"],
+  "python-envs.defaultEnvManager": "ms-python.python:system",
+  "python-envs.pythonProjects": []
+}
